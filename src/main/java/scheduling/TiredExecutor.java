@@ -13,7 +13,7 @@ public class TiredExecutor {
 
     public TiredExecutor(int numThreads) {
         // TODO
-        workers = null; // placeholder
+        workers = new TiredThread[numThreads]; 
     }
 
     public void submit(Runnable task) {
@@ -22,6 +22,9 @@ public class TiredExecutor {
 
     public void submitAll(Iterable<Runnable> tasks) {
         // TODO: submit tasks one by one and wait until all finish
+        for (Runnable task : tasks) {
+            submit(task);
+        }
     }
 
     public void shutdown() throws InterruptedException {
