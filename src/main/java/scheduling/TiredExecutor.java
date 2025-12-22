@@ -5,6 +5,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import java.util.Random; // I added that
+
 public class TiredExecutor {
 
     private final TiredThread[] workers;
@@ -14,6 +16,11 @@ public class TiredExecutor {
     public TiredExecutor(int numThreads) {
         // TODO
         workers = new TiredThread[numThreads]; 
+        for(int i = 0; i < numThreads; i++){
+            double randomValue = 0.5 + (Math.random() * 1.0);
+            workers[i] = new TiredThread(i, randomValue);
+        }
+
     }
 
     public void submit(Runnable task) {
