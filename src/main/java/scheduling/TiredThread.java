@@ -57,6 +57,15 @@ public class TiredThread extends Thread implements Comparable<TiredThread> {
      */
     public void newTask(Runnable task) {
        // TODO
+        if(busy.compareAndSet(false, true)){
+            if(!handoff.offer(task)){
+                busy.set(false);
+                throw new IllegalStateException("FUCK THIS");
+            } 
+        }
+        else{
+            throw new IllegalStateException("FUCK THIS");
+        }
     }
 
     /**
@@ -65,16 +74,51 @@ public class TiredThread extends Thread implements Comparable<TiredThread> {
      */
     public void shutdown() {
        // TODO
+       alive.set(false);
+       handoff.offer(POISON_PILL);
     }
 
     @Override
     public void run() {
        // TODO
+       while(alive.get()){
+        try{
+            Runnable task = handoff.take();
+            long now = System.nanoTime();
+            if(idleStartTime.get() > 0){
+                timeIdle.addAndGet(now - idleStartTime.get());
+            }
+            if(task == POISON_PILL){
+                break;
+            }
+            long startWork = System.nanoTime(); 
+            try {
+                task.run();
+            } catch (Exception e) {
+                System.out.println(e.getMessage());
+            }finally{
+                long endWork = System.nanoTime(); 
+                timeUsed.addAndGet(endWork - startWork);
+                busy.set(false);
+                idleStartTime.set(System.nanoTime());
+            }
+        }catch(InterruptedException e){
+                Thread.currentThread().interrupt();
+            }
+        }
     }
 
     @Override
     public int compareTo(TiredThread o) {
         // TODO
-        return 0;
+        // double res = this.getFatigue() - o.getFatigue();
+        // if(res > 0){
+        //     return 1;
+        // }
+        // else if(res<0){
+        //     return -1;
+        // }
+        // return 0;
+        return Double.compare(this.getFatigue(), o.getFatigue());
     }
 }

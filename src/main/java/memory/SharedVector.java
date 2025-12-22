@@ -26,14 +26,6 @@ public class SharedVector {
 
     public VectorOrientation getOrientation() {
         // TODO: return vector orientation
-        // VectorOrientation orientation = null;
-        // readLock();
-        // try {    
-        //     orientation = this.orientation;
-        // }finally {
-        //     readUnlock();
-        // }
-        // return orientation;
         return this.orientation;
     }
 

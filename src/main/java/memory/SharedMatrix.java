@@ -6,53 +6,96 @@ public class SharedMatrix {
 
     public SharedMatrix() {
         // TODO: initialize empty matrix
+        vectors = new SharedVector[0];
     }
 
     public SharedMatrix(double[][] matrix) {
         // TODO: construct matrix as row-major SharedVectors
+        loadRowMajor(matrix);
     }
 
     public void loadRowMajor(double[][] matrix) {
         // TODO: replace internal data with new row-major matrix
+        vectors = new SharedVector[matrix.length];
+        for(int i =0; i < matrix.length; i++){
+            vectors[i] = new SharedVector(matrix[i], VectorOrientation.ROW_MAJOR);
+        }
     }
 
     public void loadColumnMajor(double[][] matrix) {
         // TODO: replace internal data with new column-major matrix
+        int rows = matrix.length;
+        int cols = matrix[0].length;
+        vectors = new SharedVector[cols];
+        for(int i =0; i < cols; i++){
+            double[] col = new double[rows];
+            for(int j =0; j < rows; j++){
+                col[j] = matrix[j][i];
+            }
+            vectors[i] = new SharedVector(col, VectorOrientation.COLUMN_MAJOR);
+        }
     }
 
     public double[][] readRowMajor() {
         // TODO: return matrix contents as a row-major double[][]
-        return null;
+        double[][] result = new double[vectors.length][vectors[0].length()];
+        for(int i = 0; i< vectors.length; i++){
+            SharedVector row = vectors[i];
+            for (int j =0; j < row.length(); j++){
+                result[i][j] = row.get(j);
+            }
+        }
+        return result;
     }
 
     public SharedVector get(int index) {
         // TODO: return vector at index
-        return null;
+        return vectors[index];
     }
 
     public int length() {
         // TODO: return number of stored vectors
-        return 0;
+        return vectors.length;
     }
 
     public VectorOrientation getOrientation() {
         // TODO: return orientation
-        return null;
+        return vectors[0].getOrientation();
     }
 
     private void acquireAllVectorReadLocks(SharedVector[] vecs) {
         // TODO: acquire read lock for each vector
+        if (vecs != null) {
+            for (SharedVector vec : vecs) {
+                vec.readLock();
+            }
+        }
     }
 
     private void releaseAllVectorReadLocks(SharedVector[] vecs) {
         // TODO: release read locks
+        if (vecs != null) {
+            for (SharedVector vec : vecs) {
+                vec.readUnlock();
+            }
+        }
     }
 
     private void acquireAllVectorWriteLocks(SharedVector[] vecs) {
         // TODO: acquire write lock for each vector
+        if (vecs != null) {
+            for (SharedVector vec : vecs) {
+                vec.writeLock();
+            }
+        }
     }
 
     private void releaseAllVectorWriteLocks(SharedVector[] vecs) {
         // TODO: release write locks
+        if (vecs != null) {
+            for (SharedVector vec : vecs) {
+                vec.writeUnlock();
+            }
+        }
     }
 }
