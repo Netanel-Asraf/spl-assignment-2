@@ -10,13 +10,22 @@ public class SharedVector {
 
     public SharedVector(double[] vector, VectorOrientation orientation) {
         // TODO: store vector data and its orientation
+        if(vector.length == 0){
+            throw new IllegalArgumentException("Vector length must be greater than zero");
+        }
         this.vector = vector;
         this.orientation = orientation;
     }
 
     public double get(int index) {
         // TODO: return element at index (read-locked)
-        return vector[index];
+        if(index < 0 || index >= vector.length){
+            throw new IndexOutOfBoundsException("Index out of bounds");
+        }
+        readLock();
+        double result = vector[index];
+        readUnlock();
+        return result;
     }
 
     public int length() {
@@ -51,19 +60,29 @@ public class SharedVector {
 
     public void transpose() {
         // TODO: transpose vector
+        writeLock();
         if(orientation == VectorOrientation.COLUMN_MAJOR)
             orientation = VectorOrientation.ROW_MAJOR;
         else
             orientation = VectorOrientation.COLUMN_MAJOR;
+        writeUnlock();
     }
 
     public void add(SharedVector other) {
         // TODO: add two vectors
         if(this.length() == other.length()){
             if(this.orientation == other.orientation){
+                readLock();
+                other.readLock();
+                double[] result = new double[vector.length];
                 for(int i =0; i < length(); i++){
-                    this.vector[i] += other.vector[i];
+                    result[i] += other.vector[i];
                 }
+                readUnlock();
+                other.readUnlock();
+                writeLock();
+                this.vector = result;
+                writeUnlock();
             }
             else
                 throw new IllegalArgumentException("orientation mismatch");
@@ -75,9 +94,11 @@ public class SharedVector {
 
     public void negate() {
         // TODO: negate vector
+        writeLock();
         for(int i =0; i < length(); i++){
             this.vector[i] = -this.vector[i];
         }
+        writeUnlock();
     }
 
     public double dot(SharedVector other) {
@@ -85,9 +106,13 @@ public class SharedVector {
         double result = 0;
         if(this.length() == other.length()){
             if(this.orientation == VectorOrientation.ROW_MAJOR && other.orientation == VectorOrientation.COLUMN_MAJOR){
+                readLock();
+                other.readLock();
                 for(int i =0; i < length(); i++){
                     result += this.vector[i]*other.vector[i];
                 }
+                readUnlock();
+                other.readUnlock();
             }
             else
                 throw new IllegalArgumentException("orientation mismatch");
@@ -101,9 +126,11 @@ public class SharedVector {
     public void vecMatMul(SharedMatrix matrix) {
         // TODO: compute row-vector × matrix
         double[] newvector = new double[matrix.length()];
+        writeLock();
         for(int i=0; i< matrix.length(); i++){
             newvector[i] = this.dot(matrix.get(i));
         }
         this.vector = newvector;
+        writeUnlock();
     }
 }

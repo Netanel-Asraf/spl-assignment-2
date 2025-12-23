@@ -16,24 +16,33 @@ public class SharedMatrix {
 
     public void loadRowMajor(double[][] matrix) {
         // TODO: replace internal data with new row-major matrix
-        vectors = new SharedVector[matrix.length];
+        SharedVector[] newMatrix = new SharedVector[matrix.length];
         for(int i =0; i < matrix.length; i++){
-            vectors[i] = new SharedVector(matrix[i], VectorOrientation.ROW_MAJOR);
+            newMatrix[i] = new SharedVector(matrix[i], VectorOrientation.ROW_MAJOR);
         }
+        acquireAllVectorWriteLocks(newMatrix);
+        this.vectors = newMatrix;
+        releaseAllVectorWriteLocks(newMatrix);
     }
 
     public void loadColumnMajor(double[][] matrix) {
         // TODO: replace internal data with new column-major matrix
+        acquireAllVectorReadLocks(vectors);
         int rows = matrix.length;
         int cols = matrix[0].length;
-        vectors = new SharedVector[cols];
+        SharedVector[] newMatrix = new SharedVector[cols];
+        double[] vec= new double[rows];
         for(int i =0; i < cols; i++){
             double[] col = new double[rows];
             for(int j =0; j < rows; j++){
-                col[j] = matrix[j][i];
+                vec[j] = matrix[j][i];
             }
-            vectors[i] = new SharedVector(col, VectorOrientation.COLUMN_MAJOR);
+            newMatrix[i] = new SharedVector(vec, VectorOrientation.COLUMN_MAJOR);
         }
+        releaseAllVectorReadLocks(newMatrix);
+        acquireAllVectorWriteLocks(newMatrix);
+        this.vectors = newMatrix;
+        releaseAllVectorWriteLocks(newMatrix);
     }
 
     public double[][] readRowMajor() {
