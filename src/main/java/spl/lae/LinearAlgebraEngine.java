@@ -37,6 +37,13 @@ public class LinearAlgebraEngine {
             }
         }
         
+        try{
+            executor.shutdown();
+        }
+        catch(InterruptedException e){
+            throw new RuntimeException("Unable to shut down executor");
+        }
+
         return computationRoot;
     }
 

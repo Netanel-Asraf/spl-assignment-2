@@ -60,11 +60,11 @@ public class TiredThread extends Thread implements Comparable<TiredThread> {
         if(busy.compareAndSet(false, true)){
             if(!handoff.offer(task)){
                 busy.set(false);
-                throw new IllegalStateException("FUCK THIS");
+                throw new IllegalStateException("Unable to assign task");
             } 
         }
         else{
-            throw new IllegalStateException("FUCK THIS");
+            throw new IllegalStateException("Worker is busy");
         }
     }
 

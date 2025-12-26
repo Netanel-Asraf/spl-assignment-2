@@ -19,8 +19,8 @@ public class TiredExecutor {
         for(int i = 0; i < numThreads; i++){
             double randomValue = 0.5 + (Math.random() * 1.0);
             workers[i] = new TiredThread(i, randomValue);
+            idleMinHeap.add(workers[i]);
         }
-
     }
 
     public void submit(Runnable task) {
@@ -35,11 +35,21 @@ public class TiredExecutor {
     }
 
     public void shutdown() throws InterruptedException {
-        // TODO
+        for (TiredThread worker : workers){
+            worker.shutdown();
+        }
+        for (TiredThread worker : workers){
+            worker.join();
+        }
     }
 
     public synchronized String getWorkerReport() {
         // TODO: return readable statistics for each worker
-        return null;
+        String output = "Worker Report:\n";
+        for (TiredThread worker : workers){
+            output += "Worker ID: " + worker.getWorkerId() + "\tFatigue: "+ worker.getFatigue() +
+            "\tTime used: " + worker.getTimeUsed() + "\tTime idle: " + worker.getTimeIdle() + "\n";
+        }
+        return output;
     }
 }
