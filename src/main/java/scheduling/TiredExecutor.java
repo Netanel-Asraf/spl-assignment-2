@@ -24,7 +24,24 @@ public class TiredExecutor {
     }
 
     public void submit(Runnable task) {
-        // TODO
+        inFlight.incrementAndGet();
+        try {
+            TiredThread worker = idleMinHeap.take();
+
+            Runnable taskLambda = () -> {
+                try {
+                    task.run();
+                } finally {
+                    inFlight.decrementAndGet();
+                    idleMinHeap.offer(worker);
+                }
+            };
+            worker.newTask(taskLambda);
+        } 
+        catch (Exception e) {
+            //Thread.currentThread().interrupt();
+            inFlight.decrementAndGet();
+        }
     }
 
     public void submitAll(Iterable<Runnable> tasks) {
