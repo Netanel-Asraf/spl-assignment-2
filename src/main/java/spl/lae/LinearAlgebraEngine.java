@@ -1,10 +1,12 @@
 package spl.lae;
 
-import parser.*;
-import memory.*;
-import scheduling.*;
-
+import java.util.ArrayList;
 import java.util.List;
+
+import memory.SharedMatrix;
+import parser.ComputationNode;
+import parser.ComputationNodeType;
+import scheduling.TiredExecutor;
 
 public class LinearAlgebraEngine {
 
@@ -13,41 +15,103 @@ public class LinearAlgebraEngine {
     private TiredExecutor executor;
 
     public LinearAlgebraEngine(int numThreads) {
-        // TODO: create executor with given thread count
+        executor = new TiredExecutor(numThreads);
     }
 
     public ComputationNode run(ComputationNode computationRoot) {
         // TODO: resolve computation tree step by step until final matrix is produced
-        return null;
+        ComputationNode current;
+        double[][] result;
+
+        computationRoot.associativeNesting();
+
+        while (computationRoot.getNodeType() != ComputationNodeType.MATRIX) {
+
+            current = computationRoot.findResolvable();
+
+            if(current != null){
+                loadAndCompute(current);
+
+                result = leftMatrix.readRowMajor();
+                current.resolve(result);
+            }
+        }
+        
+        return computationRoot;
     }
 
     public void loadAndCompute(ComputationNode node) {
         // TODO: load operand matrices
         // TODO: create compute tasks & submit tasks to executor
+
+        List<Runnable> tasks;
+        List<ComputationNode> children = node.getChildren();
+        leftMatrix.loadRowMajor(children.get(0).getMatrix());
+
+        if(node.getNodeType() == ComputationNodeType.ADD){
+            rightMatrix.loadRowMajor(children.get(1).getMatrix());
+            tasks = createAddTasks();
+        }
+        else if(node.getNodeType() == ComputationNodeType.MULTIPLY){
+            rightMatrix.loadColumnMajor(children.get(1).getMatrix());
+            tasks = createMultiplyTasks();
+        }
+        else if(node.getNodeType() == ComputationNodeType.NEGATE){
+            tasks = createNegateTasks();
+        }
+        else if(node.getNodeType() == ComputationNodeType.TRANSPOSE){
+            tasks = createTransposeTasks();
+        }
+        else
+            throw new IllegalArgumentException("Recieved invalid node type");
+
+        if(tasks != null && !tasks.isEmpty())
+            executor.submitAll(tasks);
     }
 
     public List<Runnable> createAddTasks() {
         // TODO: return tasks that perform row-wise addition
-        return null;
+        List<Runnable> tasks = new ArrayList<>();
+        for (int i = 0; i < leftMatrix.length(); i++) {
+            final int row = i;
+            tasks.add(() -> leftMatrix.get(row).add(rightMatrix.get(row)));    
+        }
+        return tasks;
     }
 
     public List<Runnable> createMultiplyTasks() {
         // TODO: return tasks that perform row × matrix multiplication
-        return null;
+        List<Runnable> tasks = new ArrayList<>();
+        for (int i = 0; i < leftMatrix.length(); i++) {
+            final int row = i;
+            
+            tasks.add(() -> leftMatrix.get(row).vecMatMul(rightMatrix));    
+        }
+        return tasks;
     }
 
     public List<Runnable> createNegateTasks() {
         // TODO: return tasks that negate rows
-        return null;
+        List<Runnable> tasks = new ArrayList<>();
+        for (int i = 0; i < leftMatrix.length(); i++) {
+            final int row = i;
+            tasks.add(() -> leftMatrix.get(row).negate());    
+        }
+        return tasks;
     }
 
     public List<Runnable> createTransposeTasks() {
         // TODO: return tasks that transpose rows
-        return null;
+        List<Runnable> tasks = new ArrayList<>();
+        for (int i = 0; i < leftMatrix.length(); i++) {
+            final int row = i;
+            tasks.add(() -> leftMatrix.get(row).transpose());    
+        }
+        return tasks;
     }
 
     public String getWorkerReport() {
         // TODO: return summary of worker activity
-        return null;
+        return executor.getWorkerReport();
     }
 }

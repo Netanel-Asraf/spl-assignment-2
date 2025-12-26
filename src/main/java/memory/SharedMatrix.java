@@ -20,6 +20,7 @@ public class SharedMatrix {
         for(int i =0; i < matrix.length; i++){
             newMatrix[i] = new SharedVector(matrix[i], VectorOrientation.ROW_MAJOR);
         }
+        
         acquireAllVectorWriteLocks(newMatrix);
         this.vectors = newMatrix;
         releaseAllVectorWriteLocks(newMatrix);
@@ -28,13 +29,16 @@ public class SharedMatrix {
     public void loadColumnMajor(double[][] matrix) {
         // TODO: replace internal data with new column-major matrix
         acquireAllVectorReadLocks(vectors);
+
         int rows = matrix.length;
         int cols = matrix[0].length;
+
         SharedVector[] newMatrix = new SharedVector[cols];
-        double[] vec= new double[rows];
+        double[] vec = new double[rows];
+
         for(int i =0; i < cols; i++){
             double[] col = new double[rows];
-            for(int j =0; j < rows; j++){
+            for(int j = 0; j < rows; j++){
                 vec[j] = matrix[j][i];
             }
             newMatrix[i] = new SharedVector(vec, VectorOrientation.COLUMN_MAJOR);

@@ -19,10 +19,12 @@ public class SharedVector {
 
     public double get(int index) {
         // TODO: return element at index (read-locked)
+        readLock();
+
         if(index < 0 || index >= vector.length){
             throw new IndexOutOfBoundsException("Index out of bounds");
         }
-        readLock();
+
         double result = vector[index];
         readUnlock();
         return result;
@@ -70,22 +72,27 @@ public class SharedVector {
 
     public void add(SharedVector other) {
         // TODO: add two vectors
+        this.readLock();
+        other.readLock();
+
         if(this.length() == other.length()){
             if(this.orientation == other.orientation){
-                readLock();
-                other.readLock();
+
                 double[] result = new double[vector.length];
+
                 for(int i =0; i < length(); i++){
                     result[i] += other.vector[i];
                 }
-                readUnlock();
+
+                this.readUnlock();
                 other.readUnlock();
+
                 writeLock();
                 this.vector = result;
                 writeUnlock();
             }
             else
-                throw new IllegalArgumentException("orientation mismatch");
+                throw new IllegalArgumentException("Orientation mismatch");
         }
         else{
             throw new IllegalArgumentException("Vector size mismatch");
@@ -128,6 +135,9 @@ public class SharedVector {
         double[] newvector = new double[matrix.length()];
         writeLock();
         for(int i=0; i< matrix.length(); i++){
+
+            // There is a problem here because every dot operation tries to lock this for reading
+            // Maybe we should duplicate the vector for smoother operation?
             newvector[i] = this.dot(matrix.get(i));
         }
         this.vector = newvector;
