@@ -74,8 +74,11 @@ public class TiredThread extends Thread implements Comparable<TiredThread> {
      */
     public void shutdown() {
        // TODO
-       alive.set(false);
-       handoff.offer(POISON_PILL);
+       try{
+        handoff.put(POISON_PILL);
+       } catch (InterruptedException e) {
+        throw new RuntimeException();
+       }
     }
 
     @Override
@@ -85,12 +88,18 @@ public class TiredThread extends Thread implements Comparable<TiredThread> {
         try{
             Runnable task = handoff.take();
             long now = System.nanoTime();
+
             if(idleStartTime.get() > 0){
                 timeIdle.addAndGet(now - idleStartTime.get());
             }
+
+            idleStartTime.set(0);
+
             if(task == POISON_PILL){
+                alive.set(false);
                 break;
             }
+            
             long startWork = System.nanoTime(); 
             try {
                 task.run();

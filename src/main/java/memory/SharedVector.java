@@ -122,7 +122,7 @@ public class SharedVector {
                 other.readUnlock();
             }
             else
-                throw new IllegalArgumentException("orientation mismatch");
+                throw new IllegalArgumentException("Orientation mismatch");
         }
         else{
             throw new IllegalArgumentException("Vector size mismatch");
@@ -133,13 +133,13 @@ public class SharedVector {
     public void vecMatMul(SharedMatrix matrix) {
         // TODO: compute row-vector × matrix
         double[] newvector = new double[matrix.length()];
-        writeLock();
         for(int i=0; i< matrix.length(); i++){
 
             // There is a problem here because every dot operation tries to lock this for reading
             // Maybe we should duplicate the vector for smoother operation?
             newvector[i] = this.dot(matrix.get(i));
         }
+        writeLock();        
         this.vector = newvector;
         writeUnlock();
     }

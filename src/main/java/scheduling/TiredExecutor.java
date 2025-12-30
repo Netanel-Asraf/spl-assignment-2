@@ -1,11 +1,7 @@
 package scheduling;
 
 import java.util.concurrent.PriorityBlockingQueue;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
-
-import java.util.Random; // I added that
 
 public class TiredExecutor {
 
@@ -38,9 +34,10 @@ public class TiredExecutor {
             };
             worker.newTask(taskLambda);
         } 
-        catch (Exception e) {
+        catch (InterruptedException e) {
             //Thread.currentThread().interrupt();
             inFlight.decrementAndGet();
+            Thread.currentThread().interrupt();
         }
     }
 
@@ -48,6 +45,22 @@ public class TiredExecutor {
         // TODO: submit tasks one by one and wait until all finish
         for (Runnable task : tasks) {
             submit(task);
+        }
+        /*
+        synchronized(inFlight){
+            while(inFlight.get() > 0){
+                try {
+                    inFlight.wait();
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    return;
+                }
+            }
+
+        }
+        */
+        while (inFlight.get() > 0){
+            Thread.yield();
         }
     }
 
