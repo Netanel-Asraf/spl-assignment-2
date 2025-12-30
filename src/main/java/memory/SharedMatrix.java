@@ -34,16 +34,15 @@ public class SharedMatrix {
         int cols = matrix[0].length;
 
         SharedVector[] newMatrix = new SharedVector[cols];
-        double[] vec = new double[rows];
 
-        for(int i =0; i < cols; i++){
+        for(int i = 0; i < cols; i++){
             double[] col = new double[rows];
             for(int j = 0; j < rows; j++){
-                vec[j] = matrix[j][i];
+                col[j] = matrix[j][i];
             }
-            newMatrix[i] = new SharedVector(vec, VectorOrientation.COLUMN_MAJOR);
+            newMatrix[i] = new SharedVector(col, VectorOrientation.COLUMN_MAJOR);
         }
-        releaseAllVectorReadLocks(newMatrix);
+        releaseAllVectorReadLocks(vectors);
         acquireAllVectorWriteLocks(newMatrix);
         this.vectors = newMatrix;
         releaseAllVectorWriteLocks(newMatrix);

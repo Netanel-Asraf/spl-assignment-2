@@ -81,7 +81,7 @@ public class SharedVector {
                 double[] result = new double[vector.length];
 
                 for(int i =0; i < length(); i++){
-                    result[i] += other.vector[i];
+                    result[i] = this.vector[i] + other.vector[i];
                 }
 
                 this.readUnlock();
@@ -103,7 +103,10 @@ public class SharedVector {
         // TODO: negate vector
         writeLock();
         for(int i =0; i < length(); i++){
-            this.vector[i] = -this.vector[i];
+
+            // Value correction
+            if(this.vector[i] != 0.0)
+                this.vector[i] = -this.vector[i];
         }
         writeUnlock();
     }

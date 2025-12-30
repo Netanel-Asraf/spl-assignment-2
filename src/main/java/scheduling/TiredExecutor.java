@@ -76,10 +76,23 @@ public class TiredExecutor {
     public synchronized String getWorkerReport() {
         // TODO: return readable statistics for each worker
         String output = "Worker Report:\n";
-        for (TiredThread worker : workers){
-            output += "Worker ID: " + worker.getWorkerId() + "\tFatigue: "+ worker.getFatigue() +
-            "\tTime used: " + worker.getTimeUsed() + "\tTime idle: " + worker.getTimeIdle() + "\n";
+        
+        double totalFatigue = 0;
+        double fairness = 0;
+        for (TiredThread worker : workers) {
+            totalFatigue += worker.getFatigue();
         }
+        double avgFatigue = totalFatigue / workers.length;
+
+        for (TiredThread worker : workers){
+            double diff = (worker.getFatigue() - avgFatigue) / 1_000_000;
+            fairness += diff*diff;
+
+            output += "Worker ID: " + worker.getWorkerId() + "\tFatigue: "+ (worker.getFatigue() / 1_000_000) +
+            "\tTime used: " + worker.getTimeUsed() + "\tTime idle: " + (worker.getTimeIdle() / 1_000_000) + "\n";
+        }
+
+        output += "Fairness: " + fairness;
         return output;
     }
 }
