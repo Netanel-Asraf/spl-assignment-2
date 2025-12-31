@@ -52,7 +52,13 @@ class TiredThreadTest {
 
         long before = worker.getTimeUsed();
         worker.newTask(() -> {
-            try { Thread.sleep(100); } catch (InterruptedException e) {}
+            long startWork = System.nanoTime();
+            try {
+                Thread.sleep(100);
+            } catch (InterruptedException e) {}
+            finally {
+                worker.addTimeUsed(System.nanoTime() - startWork);
+            }
         });
 
         // Wait for task to finish

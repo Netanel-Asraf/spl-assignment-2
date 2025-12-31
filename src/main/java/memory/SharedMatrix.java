@@ -50,13 +50,40 @@ public class SharedMatrix {
 
     public double[][] readRowMajor() {
         // TODO: return matrix contents as a row-major double[][]
-        double[][] result = new double[vectors.length][vectors[0].length()];
-        for(int i = 0; i< vectors.length; i++){
-            SharedVector row = vectors[i];
-            for (int j =0; j < row.length(); j++){
-                result[i][j] = row.get(j);
+        if(vectors == null)
+            throw new IllegalArgumentException("Vectors not initialized");
+
+        if(vectors.length == 0)
+            return new double[0][0];
+
+        VectorOrientation Vorientation = vectors[0].getOrientation();
+        int Vlength = vectors[0].length();
+        for(SharedVector vector : vectors){
+            if(vector.getOrientation() != Vorientation)
+                throw new IllegalArgumentException("Vector orientation is different");
+            if(vector.length() != Vlength)
+                throw new IllegalArgumentException("Vector length is different");
+        }
+        double[][] result;
+        if(Vorientation == VectorOrientation.ROW_MAJOR){
+            result = new double[vectors.length][vectors[0].length()];
+
+            for(int i = 0; i < vectors.length; i++){
+                SharedVector row = vectors[i];
+                for (int j =0; j < row.length(); j++){
+                    result[i][j] = row.get(j);
+                }
+            }
+        } else {
+            result = new double[vectors[0].length()][vectors.length];
+            for (int i = 0 ; i < vectors.length ; i++) {
+                SharedVector column = vectors[i];
+                for(int j = 0 ; j < column.length() ; j++){
+                    result[j][i] = column.get(j);
+                }
             }
         }
+
         return result;
     }
 

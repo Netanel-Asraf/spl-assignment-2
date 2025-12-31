@@ -31,7 +31,6 @@ public class LinearAlgebraEngine {
 
             if(current != null){
                 loadAndCompute(current);
-
                 result = leftMatrix.readRowMajor();
                 current.resolve(result);
             }
@@ -56,17 +55,29 @@ public class LinearAlgebraEngine {
         leftMatrix.loadRowMajor(children.get(0).getMatrix());
 
         if(node.getNodeType() == ComputationNodeType.ADD){
+            if( node.getChildren().size() <= 1)
+                throw new IllegalArgumentException("Recieved invalid computation node");
+
             rightMatrix.loadRowMajor(children.get(1).getMatrix());
             tasks = createAddTasks();
         }
         else if(node.getNodeType() == ComputationNodeType.MULTIPLY){
+            if( node.getChildren().size() <= 1)
+                throw new IllegalArgumentException("Recieved invalid computation node");
+
             rightMatrix.loadColumnMajor(children.get(1).getMatrix());
             tasks = createMultiplyTasks();
         }
         else if(node.getNodeType() == ComputationNodeType.NEGATE){
+            if( node.getChildren().size() > 1)
+                throw new IllegalArgumentException("Recieved invalid computation node");
+
             tasks = createNegateTasks();
         }
         else if(node.getNodeType() == ComputationNodeType.TRANSPOSE){
+            if( node.getChildren().size() > 1)
+                throw new IllegalArgumentException("Recieved invalid computation node");
+
             tasks = createTransposeTasks();
         }
         else

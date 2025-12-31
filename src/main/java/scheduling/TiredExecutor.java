@@ -13,29 +13,41 @@ public class TiredExecutor {
         // TODO
         workers = new TiredThread[numThreads]; 
         for(int i = 0; i < numThreads; i++){
+//            System.out.println(i);
             double randomValue = 0.5 + (Math.random() * 1.0);
             workers[i] = new TiredThread(i, randomValue);
             idleMinHeap.add(workers[i]);
+            workers[i].start();
         }
     }
 
     public void submit(Runnable task) {
-        inFlight.incrementAndGet();
         try {
+//            System.out.println("Reached take task "+task.toString());
             TiredThread worker = idleMinHeap.take();
+            inFlight.incrementAndGet();
 
+//            System.out.println("Finished take task "+task.toString());
             Runnable taskLambda = () -> {
+                long startWork = System.nanoTime();
                 try {
+//                    System.out.println("Reached run task "+task.toString());
                     task.run();
+//                    System.out.println("Finished run task "+task.toString());
                 } finally {
+//                    System.out.println("Reached finally task "+task.toString());
                     inFlight.decrementAndGet();
+//                    System.out.println("Reached offer task "+task.toString());
+                    worker.addTimeUsed(System.nanoTime() - startWork);
                     idleMinHeap.offer(worker);
+//                    System.out.println("Finished finally task "+task.toString());
                 }
             };
             worker.newTask(taskLambda);
         } 
         catch (InterruptedException e) {
             //Thread.currentThread().interrupt();
+//            System.out.println("Reached catch task "+task.toString());
             inFlight.decrementAndGet();
             Thread.currentThread().interrupt();
         }
@@ -44,6 +56,7 @@ public class TiredExecutor {
     public void submitAll(Iterable<Runnable> tasks) {
         // TODO: submit tasks one by one and wait until all finish
         for (Runnable task : tasks) {
+//            System.err.println("Submit task" + task.toString());
             submit(task);
         }
         /*
@@ -65,12 +78,17 @@ public class TiredExecutor {
     }
 
     public void shutdown() throws InterruptedException {
+//        System.out.println("Reached shutdown loop 1");
         for (TiredThread worker : workers){
             worker.shutdown();
         }
+
+//        System.out.println("Reached shutdown loop 2");
+        
         for (TiredThread worker : workers){
             worker.join();
         }
+//        System.out.println("Reached shutdown end");
     }
 
     public synchronized String getWorkerReport() {
@@ -91,8 +109,8 @@ public class TiredExecutor {
             output += "Worker ID: " + worker.getWorkerId() + "\tFatigue: "+ (worker.getFatigue() / 1_000_000) +
             "\tTime used: " + worker.getTimeUsed() + "\tTime idle: " + (worker.getTimeIdle() / 1_000_000) + "\n";
         }
-
         output += "Fairness: " + fairness;
+
         return output;
     }
 }

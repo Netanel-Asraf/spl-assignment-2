@@ -50,6 +50,13 @@ public class TiredThread extends Thread implements Comparable<TiredThread> {
         return timeIdle.get();
     }
 
+    // Added functions
+    public void addTimeUsed(long duration){
+        timeUsed.addAndGet(duration);
+    }
+
+
+
     /**
      * Assign a task to this worker.
      * This method is non-blocking: if the worker is not ready to accept a task,
@@ -58,9 +65,15 @@ public class TiredThread extends Thread implements Comparable<TiredThread> {
     public void newTask(Runnable task) {
        // TODO
         if(busy.compareAndSet(false, true)){
+//            System.out.println("newtask compareAndSet success " + task.toString());
             if(!handoff.offer(task)){
+//                System.out.println("handoff fail " + task.toString());
+
                 busy.set(false);
                 throw new IllegalStateException("Unable to assign task");
+            }
+            else{
+//                System.out.println("handoff success " + task.toString());
             } 
         }
         else{
@@ -85,34 +98,38 @@ public class TiredThread extends Thread implements Comparable<TiredThread> {
     public void run() {
        // TODO
        while(alive.get()){
+        Runnable task;
         try{
-            Runnable task = handoff.take();
-            long now = System.nanoTime();
-
-            if(idleStartTime.get() > 0){
-                timeIdle.addAndGet(now - idleStartTime.get());
-            }
-
-            idleStartTime.set(0);
-
-            if(task == POISON_PILL){
-                alive.set(false);
-                break;
-            }
-            
-            long startWork = System.nanoTime(); 
-            try {
-                task.run();
-            } catch (Exception e) {
-                System.out.println(e.getMessage());
-            }finally{
-                long endWork = System.nanoTime(); 
-                timeUsed.addAndGet(endWork - startWork);
-                busy.set(false);
-                idleStartTime.set(System.nanoTime());
-            }
+            task = handoff.take();
         }catch(InterruptedException e){
-                Thread.currentThread().interrupt();
+            Thread.currentThread().interrupt();
+            return;
+        }
+
+        long now = System.nanoTime();
+
+        if(idleStartTime.get() > 0){
+            timeIdle.addAndGet(now - idleStartTime.get());
+        }
+
+        idleStartTime.set(0);
+
+        if(task == POISON_PILL){
+            alive.set(false);
+            break;
+        }
+        
+        //long startWork = System.nanoTime();
+
+        try {
+            task.run();
+        } catch (Exception e) {
+            System.out.println(e.getMessage());
+        }finally{
+            //long endWork = System.nanoTime(); 
+            //timeUsed.addAndGet(endWork - startWork);
+            busy.set(false);
+            idleStartTime.set(System.nanoTime());
             }
         }
     }
