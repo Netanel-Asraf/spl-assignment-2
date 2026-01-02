@@ -124,7 +124,7 @@ public class TiredThread extends Thread implements Comparable<TiredThread> {
         try {
             task.run();
         } catch (Exception e) {
-            System.out.println(e.getMessage());
+            Thread.currentThread().interrupt();
         }finally{
             //long endWork = System.nanoTime(); 
             //timeUsed.addAndGet(endWork - startWork);

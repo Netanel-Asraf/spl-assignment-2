@@ -14,8 +14,8 @@ public class TiredExecutor {
         workers = new TiredThread[numThreads]; 
         for(int i = 0; i < numThreads; i++){
 //            System.out.println(i);
-            double randomValue = 0.5 + (Math.random() * 1.0);
-            workers[i] = new TiredThread(i, randomValue);
+            double fatigueFactor = 0.5 + Math.random();
+            workers[i] = new TiredThread(i, fatigueFactor);
             idleMinHeap.add(workers[i]);
             workers[i].start();
         }
@@ -35,14 +35,17 @@ public class TiredExecutor {
                     task.run();
 //                    System.out.println("Finished run task "+task.toString());
                 } finally {
-//                    System.out.println("Reached finally task "+task.toString());
-                    inFlight.decrementAndGet();
 //                    System.out.println("Reached offer task "+task.toString());
                     worker.addTimeUsed(System.nanoTime() - startWork);
                     idleMinHeap.offer(worker);
-//                    System.out.println("Finished finally task "+task.toString());
+//                    System.out.println("Reached finally task "+task.toString());
+                    if(inFlight.decrementAndGet() == 0)
+                        synchronized(inFlight){
+                            inFlight.notifyAll(); 
+                        }
                 }
             };
+
             worker.newTask(taskLambda);
         } 
         catch (InterruptedException e) {
@@ -59,22 +62,24 @@ public class TiredExecutor {
 //            System.err.println("Submit task" + task.toString());
             submit(task);
         }
-        /*
+
         synchronized(inFlight){
             while(inFlight.get() > 0){
                 try {
                     inFlight.wait();
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
-                    return;
+                    //return;
                 }
             }
 
         }
-        */
+
+        /*
         while (inFlight.get() > 0){
             Thread.yield();
         }
+        */
     }
 
     public void shutdown() throws InterruptedException {
@@ -103,11 +108,11 @@ public class TiredExecutor {
         double avgFatigue = totalFatigue / workers.length;
 
         for (TiredThread worker : workers){
-            double diff = (worker.getFatigue() - avgFatigue) / 1_000_000;
+            double diff = worker.getFatigue() - avgFatigue;
             fairness += diff*diff;
 
-            output += "Worker ID: " + worker.getWorkerId() + "\tFatigue: "+ (worker.getFatigue() / 1_000_000) +
-            "\tTime used: " + worker.getTimeUsed() + "\tTime idle: " + (worker.getTimeIdle() / 1_000_000) + "\n";
+            output += "Worker ID: " + worker.getWorkerId() + "\tFatigue: "+ worker.getFatigue() +
+            "\tTime used: " + worker.getTimeUsed() + "\tTime idle: " + worker.getTimeIdle() + "\n";
         }
         output += "Fairness: " + fairness;
 
