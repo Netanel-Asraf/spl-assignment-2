@@ -28,7 +28,6 @@ public class Main {
           OutputWriter.write(resultMatrix, outPath);
 
           System.out.println(engine.getWorkerReport());
-          // Shutdown?
       }
       catch (Exception e) {
           OutputWriter.write(e.getMessage(), outPath);

@@ -8,6 +8,9 @@ public class SharedVector {
     private VectorOrientation orientation;
     private ReadWriteLock lock = new java.util.concurrent.locks.ReentrantReadWriteLock();
 
+    /* We used locks to ensure thread safe access to the vector data by 
+    acquiring read locks for reading operations and write locks for writing operations to prevent race conditions. */
+
     public SharedVector(double[] vector, VectorOrientation orientation) {
         // TODO: store vector data and its orientation
         if(vector.length == 0){
@@ -62,16 +65,22 @@ public class SharedVector {
 
     public void transpose() {
         // TODO: transpose vector
+        
+        // Ensure no other thread is reading/writing
         writeLock();
         if(orientation == VectorOrientation.COLUMN_MAJOR)
             orientation = VectorOrientation.ROW_MAJOR;
         else
             orientation = VectorOrientation.COLUMN_MAJOR;
+
+        // Release lock
         writeUnlock();
     }
 
     public void add(SharedVector other) {
         // TODO: add two vectors
+
+        // Ensure no other thread is reading both vectors
         this.readLock();
         other.readLock();
 
@@ -84,11 +93,15 @@ public class SharedVector {
                     result[i] = this.vector[i] + other.vector[i];
                 }
 
+                //release read locks
                 this.readUnlock();
                 other.readUnlock();
 
+                //acquire write lock to update this vector
                 writeLock();
                 this.vector = result;
+
+                //release write lock
                 writeUnlock();
             }
             else
@@ -101,13 +114,15 @@ public class SharedVector {
 
     public void negate() {
         // TODO: negate vector
+
+        // Ensure no other thread is reading/writing
         writeLock();
         for(int i =0; i < length(); i++){
-
-            // Value correction
             if(this.vector[i] != 0.0)
                 this.vector[i] = -this.vector[i];
         }
+
+        // Release lock
         writeUnlock();
     }
 
@@ -116,11 +131,16 @@ public class SharedVector {
         double result = 0;
         if(this.length() == other.length()){
             if(this.orientation == VectorOrientation.ROW_MAJOR && other.orientation == VectorOrientation.COLUMN_MAJOR){
+
+                // Ensure no other thread is reading both vectors
                 readLock();
                 other.readLock();
+
                 for(int i =0; i < length(); i++){
                     result += this.vector[i]*other.vector[i];
                 }
+
+                //release read locks
                 readUnlock();
                 other.readUnlock();
             }
@@ -137,13 +157,14 @@ public class SharedVector {
         // TODO: compute row-vector × matrix
         double[] newvector = new double[matrix.length()];
         for(int i=0; i< matrix.length(); i++){
-
-            // There is a problem here because every dot operation tries to lock this for reading
-            // Maybe we should duplicate the vector for smoother operation?
             newvector[i] = this.dot(matrix.get(i));
         }
+
+        // Ensure no other thread is reading/writing
         writeLock();        
         this.vector = newvector;
+        
+        // Release lock 
         writeUnlock();
     }
 }

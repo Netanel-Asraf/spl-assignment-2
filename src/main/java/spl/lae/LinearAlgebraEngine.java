@@ -20,29 +20,31 @@ public class LinearAlgebraEngine {
 
     public ComputationNode run(ComputationNode computationRoot) {
         // TODO: resolve computation tree step by step until final matrix is produced
+        
         ComputationNode current;
         double[][] result;
 
         computationRoot.associativeNesting();
 
         while (computationRoot.getNodeType() != ComputationNodeType.MATRIX) {
-
             current = computationRoot.findResolvable();
-
             if(current != null){
                 loadAndCompute(current);
                 result = leftMatrix.readRowMajor();
                 current.resolve(result);
+            } else {
+            throw new IllegalStateException("Cannot resolve computation tree.");
             }
         }
-        
         try{
             executor.shutdown();
         }
         catch(InterruptedException e){
-            throw new RuntimeException("Unable to shut down executor");
+            // Restore interrupted status to signal the caller that this thread was interrupted, 
+            // ensuring the signal is not lost and higher-level handlers can respond.
+            Thread.currentThread().interrupt();
+            throw new RuntimeException("Unable to shut down executor", e);
         }
-
         return computationRoot;
     }
 

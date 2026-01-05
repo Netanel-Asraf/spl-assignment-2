@@ -21,13 +21,17 @@ public class SharedMatrix {
             newMatrix[i] = new SharedVector(matrix[i], VectorOrientation.ROW_MAJOR);
         }
         
+        // Ensure no other thread is reading/writing
         acquireAllVectorWriteLocks(newMatrix);
         this.vectors = newMatrix;
+        // Release locks
         releaseAllVectorWriteLocks(newMatrix);
     }
 
     public void loadColumnMajor(double[][] matrix) {
         // TODO: replace internal data with new column-major matrix
+
+        // Ensure no other thread is reading existing vectors
         acquireAllVectorReadLocks(vectors);
 
         int rows = matrix.length;
@@ -42,9 +46,12 @@ public class SharedMatrix {
             }
             newMatrix[i] = new SharedVector(col, VectorOrientation.COLUMN_MAJOR);
         }
+        // Release read locks on existing vectors
         releaseAllVectorReadLocks(vectors);
+        // Acquire write locks on new vectors
         acquireAllVectorWriteLocks(newMatrix);
         this.vectors = newMatrix;
+        // Release write locks on new vectors
         releaseAllVectorWriteLocks(newMatrix);
     }
 

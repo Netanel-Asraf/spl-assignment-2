@@ -13,7 +13,6 @@ public class TiredExecutor {
         // TODO
         workers = new TiredThread[numThreads]; 
         for(int i = 0; i < numThreads; i++){
-//            System.out.println(i);
             double fatigueFactor = 0.5 + Math.random();
             workers[i] = new TiredThread(i, fatigueFactor);
             idleMinHeap.add(workers[i]);
@@ -23,35 +22,38 @@ public class TiredExecutor {
 
     public void submit(Runnable task) {
         try {
-//            System.out.println("Reached take task "+task.toString());
             TiredThread worker = idleMinHeap.take();
             inFlight.incrementAndGet();
 
-//            System.out.println("Finished take task "+task.toString());
             Runnable taskLambda = () -> {
                 long startWork = System.nanoTime();
                 try {
-//                    System.out.println("Reached run task "+task.toString());
                     task.run();
-//                    System.out.println("Finished run task "+task.toString());
                 } finally {
-//                    System.out.println("Reached offer task "+task.toString());
                     worker.addTimeUsed(System.nanoTime() - startWork);
+                    worker.setNotBusy();
                     idleMinHeap.offer(worker);
-//                    System.out.println("Reached finally task "+task.toString());
                     if(inFlight.decrementAndGet() == 0)
                         synchronized(inFlight){
                             inFlight.notifyAll(); 
                         }
                 }
             };
-
-            worker.newTask(taskLambda);
+            try{
+                worker.newTask(taskLambda);
+            }catch(IllegalStateException e){
+                inFlight.decrementAndGet();
+                idleMinHeap.offer(worker);
+                // Restore interrupted status to signal the caller that this thread was interrupted, 
+                // ensuring the signal is not lost and higher-level handlers can respond.
+                Thread.currentThread().interrupt();
+                throw new RuntimeException(e);
+            }
         } 
         catch (InterruptedException e) {
-            //Thread.currentThread().interrupt();
-//            System.out.println("Reached catch task "+task.toString());
             inFlight.decrementAndGet();
+            // Restore interrupted status to signal the caller that this thread was interrupted, 
+            // ensuring the signal is not lost and higher-level handlers can respond.
             Thread.currentThread().interrupt();
         }
     }
@@ -59,7 +61,6 @@ public class TiredExecutor {
     public void submitAll(Iterable<Runnable> tasks) {
         // TODO: submit tasks one by one and wait until all finish
         for (Runnable task : tasks) {
-//            System.err.println("Submit task" + task.toString());
             submit(task);
         }
 
@@ -68,32 +69,23 @@ public class TiredExecutor {
                 try {
                     inFlight.wait();
                 } catch (InterruptedException e) {
+                    // Restore interrupted status to signal the caller that this thread was interrupted, 
+                    // ensuring the signal is not lost and higher-level handlers can respond.
                     Thread.currentThread().interrupt();
-                    //return;
                 }
             }
 
         }
-
-        /*
-        while (inFlight.get() > 0){
-            Thread.yield();
-        }
-        */
     }
 
     public void shutdown() throws InterruptedException {
-//        System.out.println("Reached shutdown loop 1");
         for (TiredThread worker : workers){
             worker.shutdown();
         }
-
-//        System.out.println("Reached shutdown loop 2");
         
         for (TiredThread worker : workers){
             worker.join();
         }
-//        System.out.println("Reached shutdown end");
     }
 
     public synchronized String getWorkerReport() {

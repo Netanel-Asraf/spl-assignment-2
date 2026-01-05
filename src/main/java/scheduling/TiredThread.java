@@ -55,6 +55,10 @@ public class TiredThread extends Thread implements Comparable<TiredThread> {
         timeUsed.addAndGet(duration);
     }
 
+    public void setNotBusy(){
+        busy.set(false);
+    }
+
 
 
     /**
@@ -64,20 +68,23 @@ public class TiredThread extends Thread implements Comparable<TiredThread> {
      */
     public void newTask(Runnable task) {
        // TODO
-        if(busy.compareAndSet(false, true)){
-//            System.out.println("newtask compareAndSet success " + task.toString());
-            if(!handoff.offer(task)){
-//                System.out.println("handoff fail " + task.toString());
-
-                busy.set(false);
-                throw new IllegalStateException("Unable to assign task");
+        if(task == null){
+            throw new IllegalArgumentException("Task cannot be null");
+        }
+        
+        if(alive.get()){   
+            if(busy.compareAndSet(false, true)){
+                if(!handoff.offer(task)){
+                    busy.set(false);
+                    throw new IllegalStateException("Unable to assign task");
+                }
             }
             else{
-//                System.out.println("handoff success " + task.toString());
-            } 
+                throw new IllegalStateException("Worker is busy");
+            }
         }
         else{
-            throw new IllegalStateException("Worker is busy");
+            throw new IllegalStateException("Worker is not alive");
         }
     }
 
@@ -90,7 +97,10 @@ public class TiredThread extends Thread implements Comparable<TiredThread> {
        try{
         handoff.put(POISON_PILL);
        } catch (InterruptedException e) {
-        throw new RuntimeException();
+        // Restore interrupted status to signal the caller that this thread was interrupted, 
+        // ensuring the signal is not lost and higher-level handlers can respond.
+        Thread.currentThread().interrupt();
+        throw new RuntimeException(e);
        }
     }
 
@@ -102,6 +112,8 @@ public class TiredThread extends Thread implements Comparable<TiredThread> {
         try{
             task = handoff.take();
         }catch(InterruptedException e){
+            // Restore interrupted status to signal the caller that this thread was interrupted, 
+            // ensuring the signal is not lost and higher-level handlers can respond.
             Thread.currentThread().interrupt();
             return;
         }
@@ -119,16 +131,13 @@ public class TiredThread extends Thread implements Comparable<TiredThread> {
             break;
         }
         
-        //long startWork = System.nanoTime();
-
         try {
             task.run();
         } catch (Exception e) {
+            // Restore interrupted status to signal the caller that this thread was interrupted, 
+            // ensuring the signal is not lost and higher-level handlers can respond.
             Thread.currentThread().interrupt();
         }finally{
-            //long endWork = System.nanoTime(); 
-            //timeUsed.addAndGet(endWork - startWork);
-            busy.set(false);
             idleStartTime.set(System.nanoTime());
             }
         }
@@ -137,14 +146,6 @@ public class TiredThread extends Thread implements Comparable<TiredThread> {
     @Override
     public int compareTo(TiredThread o) {
         // TODO
-        // double res = this.getFatigue() - o.getFatigue();
-        // if(res > 0){
-        //     return 1;
-        // }
-        // else if(res<0){
-        //     return -1;
-        // }
-        // return 0;
         return Double.compare(this.getFatigue(), o.getFatigue());
     }
 }
