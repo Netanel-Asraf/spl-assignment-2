@@ -1,3 +1,3 @@
-Name: Netanel Asraf ; ID: 212782197 ;
-Name: Yuval Ashkenazi ; ID: 322697012 ;
+Name: Netanel Asraf ;
+Name: Yuval Ashkenazi ;
 Submission Date: 5.1.2026 ;
